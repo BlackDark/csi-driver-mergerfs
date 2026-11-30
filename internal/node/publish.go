@@ -73,6 +73,7 @@ func (s *Server) NodePublishVolume(ctx context.Context, req *csi.NodePublishVolu
 	}
 	s.forgetTarget(target)
 	go s.monitor(p)
+	s.watchCapacity(p)
 	if spec.Unrestricted && p.workload != nil {
 		s.emit([]corev1.Event{s.unrestrictedEvent(*p.workload, req.GetVolumeId())})
 	}
@@ -156,7 +157,7 @@ func (s *Server) preparePool(ctx context.Context, id, volumeID, target string, v
 	if err != nil {
 		return nil, status.Errorf(codes.Internal, "build mount pod: %v", err)
 	}
-	p := s.newPool(id, target, volumeID, ref)
+	p := s.newPool(id, target, volumeID, ref, mountpod.DecodeBranches(&pod))
 	if err := s.startPool(ctx, p, &pod); err != nil {
 		return nil, specError(err)
 	}

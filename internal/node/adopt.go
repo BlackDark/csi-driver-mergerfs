@@ -98,7 +98,7 @@ func (s *Server) serving(id string) bool {
 }
 
 func (s *Server) adoptPool(n nodePool) {
-	p := s.newPool(n.id, n.pod.Annotations[mountpod.AnnotationTarget], n.pod.Annotations[mountpod.AnnotationVolumeID], workloadOf(n.pod))
+	p := s.newPool(n.id, n.pod.Annotations[mountpod.AnnotationTarget], n.pod.Annotations[mountpod.AnnotationVolumeID], workloadOf(n.pod), mountpod.DecodeBranches(n.pod))
 	p.podUID.Store(n.pod.UID)
 	if len(n.pod.Spec.Containers) > 0 {
 		p.image = n.pod.Spec.Containers[0].Image
@@ -108,6 +108,7 @@ func (s *Server) adoptPool(n nodePool) {
 	s.serve(p, true)
 	s.setPool(n.id, p)
 	go s.monitor(p)
+	s.watchCapacity(p)
 	s.deps.Metrics.adoptions.WithLabelValues(AdoptAdopted).Inc()
 	s.deps.Log.Info("adopted pool", "id", n.id, "pod", p.name, "target", p.target)
 }

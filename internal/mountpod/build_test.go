@@ -72,6 +72,14 @@ func TestBuild(t *testing.T) {
 	if w := DecodeWorkload(&pod); w == nil || *w != *input().Workload {
 		t.Errorf("workload: %+v", w)
 	}
+	wantBranches := []Branch{{Type: "hostPath", Mode: "RW", Path: "/srv/indigo/media-local"},
+		{Type: "pvcRef", Mode: "NC", Path: "/var/lib/kubelet/pods/u1/volumes/kubernetes.io~csi/pv/mount"}}
+	if got := DecodeBranches(&pod); !reflect.DeepEqual(got, wantBranches) {
+		t.Errorf("branches: %+v", got)
+	}
+	if got := DecodeBranches(&corev1.Pod{}); got != nil {
+		t.Errorf("no annotation: %+v", got)
+	}
 }
 
 func TestBuildHostOnly(t *testing.T) {

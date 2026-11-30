@@ -1,6 +1,8 @@
 package node
 
 import (
+	"strconv"
+
 	"github.com/prometheus/client_golang/prometheus"
 
 	"github.com/BlackDark/csi-driver-mergerfs/internal/metrics"
@@ -50,24 +52,50 @@ func NewMetrics(reg prometheus.Registerer) *Metrics {
 	return m
 }
 
+var branchLabels = []string{"id", "branch", "type", "mode"}
+
 var (
 	descPools = prometheus.NewDesc(metrics.Namespace+"_pools",
 		"Pools on this node by state.", []string{"state"}, nil)
 	descHealthy = prometheus.NewDesc(metrics.Namespace+"_mount_healthy",
 		"1 when the pool's Mount Pod serves it, 0 while starting or after it was lost.", []string{"id", "volume_id"}, nil)
+	descInfo = prometheus.NewDesc(metrics.Namespace+"_pool_info",
+		"1 per pool, naming its consumer pod.", []string{"id", "volume_id", "pod_namespace", "pod_name"}, nil)
+	descBranchSize = prometheus.NewDesc(metrics.Namespace+"_branch_size_bytes",
+		"Size of the filesystem under a pool branch (statfs).", branchLabels, nil)
+	descBranchAvail = prometheus.NewDesc(metrics.Namespace+"_branch_available_bytes",
+		"Bytes available to unprivileged users under a pool branch (statfs).", branchLabels, nil)
 )
 
 type poolSample struct {
-	id, volumeID, state string
+	id, volumeID, state   string
+	podNamespace, podName string
+	branches              []branchSample
+}
+
+type branchSample struct {
+	index       int
+	typ, mode   string
+	size, avail int64
 }
 
 func (p *pool) sample() poolSample {
 	out := poolSample{id: p.id, volumeID: p.volumeID, state: StateReady}
+	if p.workload != nil {
+		out.podNamespace, out.podName = p.workload.Namespace, p.workload.Name
+	}
 	switch {
 	case p.isLost():
 		out.state = StateLost
+		return out
 	case !p.ready.Load():
 		out.state = StateStarting
+	}
+	for i := range p.capacity {
+		if c := p.capacity[i].Load(); c != nil {
+			out.branches = append(out.branches, branchSample{index: i, typ: p.branches[i].Type,
+				mode: p.branches[i].Mode, size: c.size, avail: c.avail})
+		}
 	}
 	return out
 }
@@ -82,6 +110,12 @@ func collectPools(samples []poolSample, ch chan<- prometheus.Metric) {
 			h = 1
 		}
 		ch <- prometheus.MustNewConstMetric(descHealthy, prometheus.GaugeValue, h, s.id, s.volumeID)
+		ch <- prometheus.MustNewConstMetric(descInfo, prometheus.GaugeValue, 1, s.id, s.volumeID, s.podNamespace, s.podName)
+		for _, b := range s.branches {
+			l := []string{s.id, strconv.Itoa(b.index), b.typ, b.mode}
+			ch <- prometheus.MustNewConstMetric(descBranchSize, prometheus.GaugeValue, float64(b.size), l...)
+			ch <- prometheus.MustNewConstMetric(descBranchAvail, prometheus.GaugeValue, float64(b.avail), l...)
+		}
 	}
 	for _, st := range poolStates {
 		ch <- prometheus.MustNewConstMetric(descPools, prometheus.GaugeValue, float64(counts[st]), st)
@@ -96,6 +130,9 @@ type poolCollector struct{ s *Server }
 func (c poolCollector) Describe(ch chan<- *prometheus.Desc) {
 	ch <- descPools
 	ch <- descHealthy
+	ch <- descInfo
+	ch <- descBranchSize
+	ch <- descBranchAvail
 }
 
 func (c poolCollector) Collect(ch chan<- prometheus.Metric) {
