@@ -4,6 +4,8 @@
 
 **Branch**: One directory in a Pool, with a mode (`RW`, `RO`, `NC`). Either a volume of the consumer pod or a host path below an allowed root.
 
+**Branch Prefix**: A relative dir inside a volume branch where its volume shows up, so the volume sits below the Pool root. `NC` and `RO` only.
+
 **Consumer**: The pod that mounts a Pool. Its volumes can be branches.
 
 **Allowed Host Path**: An admin-set host path root (`allowedHostPaths`) that hostPath branches must be below.

@@ -15,7 +15,7 @@ Status: pre-alpha. Linux nodes, Kubernetes ≥1.34.
 It replaces a host mergerfs mount plus a hostPath PV with a volume Kubernetes manages, for example a local disk in front of an rclone remote.
 
 - Each pool's mergerfs runs in its own unprivileged Mount Pod, so pools survive node plugin restarts and `helm upgrade` ([ADR 0001](docs/adr/0001-mount-pod-and-fusermount-shim.md)).
-- Branches are the pod's own volumes (any CSI PVC, inline CSI, emptyDir) or host paths below admin-allowed roots, each `RW`, `RO` or `NC` ([ADR 0002](docs/adr/0002-branch-visibility.md)).
+- Branches are the pod's own volumes (any CSI PVC, inline CSI, emptyDir) or host paths below admin-allowed roots, each `RW`, `RO` or `NC`; a volume can sit below the pool root with `prefix` ([ADR 0002](docs/adr/0002-branch-visibility.md)).
 - The pool starts only once every volume branch is mounted and answers.
 
 ## What works, what does not
