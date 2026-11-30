@@ -1,8 +1,5 @@
 {{- $m := .Values.metrics -}}
 {{- $full := include "csi-driver-mergerfs.fullname" . -}}
-{{- if and $m.serviceMonitor.enabled (not (.Capabilities.APIVersions.Has "monitoring.coreos.com/v1")) -}}
-{{- fail "metrics.serviceMonitor needs the Prometheus Operator CRDs (monitoring.coreos.com/v1)" -}}
-{{- end -}}
 {{- if $m.enabled }}
 {{- $components := list "node" -}}
 {{- if .Values.controller.enabled }}{{ $components = append $components "controller" }}{{ end }}
