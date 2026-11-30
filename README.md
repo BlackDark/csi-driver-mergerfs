@@ -26,6 +26,7 @@ Works:
 - Inline, Static and Dynamic Volumes; per-branch modes; allowlisted mergerfs options.
 - Pools keep serving through node plugin restarts and upgrades.
 - A crashed Mount Pod is reported (`MountLost` Event, volume health, metrics); with `mountPod.healWorkloads.enabled` its consumer is evicted and comes back with a fresh pool.
+- Prometheus metrics for the node plugin and controller, with optional ServiceMonitor and Grafana dashboard ([metrics](docs/reference/metrics.md)).
 
 Does not work, by design:
 - Sharing one pool across pods: every publish gets its own Mount Pod.

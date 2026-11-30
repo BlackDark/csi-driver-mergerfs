@@ -101,6 +101,12 @@ metrics:
     enabled: false
     interval: 30s
     labels: {}
+  # Grafana dashboard ConfigMap for the Grafana sidecar.
+  dashboard:
+    enabled: false
+    labels:
+      grafana_dashboard: "1"
+    annotations: {}
 
 sidecars:
   nodeDriverRegistrar:

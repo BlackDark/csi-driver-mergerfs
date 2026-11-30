@@ -53,3 +53,23 @@ spec:
           targetLabel: component
 {{- end }}
 {{- end }}
+{{- if $m.dashboard.enabled }}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ $full }}-dashboard
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "csi-driver-mergerfs.labels" . | nindent 4 }}
+    {{- with $m.dashboard.labels }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}
+  {{- with $m.dashboard.annotations }}
+  annotations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+data:
+  csi-driver-mergerfs.json: |-
+    {{- .Files.Get "dashboards/csi-driver-mergerfs.json" | nindent 4 }}
+{{- end }}
