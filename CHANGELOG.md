@@ -1,5 +1,26 @@
 # Changelog
 
+## [0.4.0](https://github.com/BlackDark/csi-driver-mergerfs/compare/v0.3.0...v0.4.0) (2026-11-30)
+
+
+### Features
+
+* branch prefix to mount a *Ref branch below the pool root ([#50](https://github.com/BlackDark/csi-driver-mergerfs/issues/50)) ([bf214ce](https://github.com/BlackDark/csi-driver-mergerfs/commit/bf214ce81331808a692a8351f935b81a801836ee)), closes [#49](https://github.com/BlackDark/csi-driver-mergerfs/issues/49)
+
+
+### Bug Fixes
+
+* **deps:** pin dependencies ([#27](https://github.com/BlackDark/csi-driver-mergerfs/issues/27)) ([bb67351](https://github.com/BlackDark/csi-driver-mergerfs/commit/bb67351ce6e68049f8889d5200e27438a7857c1a))
+* **deps:** update all minor updates ([#31](https://github.com/BlackDark/csi-driver-mergerfs/issues/31)) ([0a1e5fb](https://github.com/BlackDark/csi-driver-mergerfs/commit/0a1e5fbd5d26ce1253698d6de16f84dd662c0d7e))
+* **deps:** update kubernetes monorepo to v0.37.3 ([#44](https://github.com/BlackDark/csi-driver-mergerfs/issues/44)) ([cf7a81a](https://github.com/BlackDark/csi-driver-mergerfs/commit/cf7a81a1634861dc12f19c75049048d897db1e6d))
+* **deps:** update module github.com/container-storage-interface/spec to v1.14.0 ([#47](https://github.com/BlackDark/csi-driver-mergerfs/issues/47)) ([86496bb](https://github.com/BlackDark/csi-driver-mergerfs/commit/86496bb377df8cbaeb5c14f9b6d3194b8c0e822d))
+* **deps:** update module golang.org/x/sys to v0.50.0 ([#34](https://github.com/BlackDark/csi-driver-mergerfs/issues/34)) ([b4e6b08](https://github.com/BlackDark/csi-driver-mergerfs/commit/b4e6b08d43ff351f6d1c0a64f8bf85d9d148b70e))
+
+
+### Documentation
+
+* note that release PRs need a manual CI run ([#25](https://github.com/BlackDark/csi-driver-mergerfs/issues/25)) ([79a24bd](https://github.com/BlackDark/csi-driver-mergerfs/commit/79a24bd0e228a267dfbe1ba04b79c98d377723e7))
+
 ## [0.3.0](https://github.com/BlackDark/csi-driver-mergerfs/compare/v0.2.0...v0.3.0) (2026-10-29)
 
 
