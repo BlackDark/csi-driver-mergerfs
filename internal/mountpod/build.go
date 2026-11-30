@@ -6,6 +6,7 @@ import (
 	"strconv"
 
 	corev1 "k8s.io/api/core/v1"
+	"k8s.io/apimachinery/pkg/api/resource"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/utils/ptr"
 
@@ -129,6 +130,10 @@ const (
 	volHost   = "host-"
 )
 
+// prefixDirSize bounds the tmpfs under a prefixed branch; it only holds the
+// mountpoint dirs of the prefix.
+var prefixDirSize = resource.MustParse("1Mi")
+
 // BranchesPath holds the consumer-volume branches in the Mount Pod, one dir per index.
 const BranchesPath = "/branches"
 
@@ -151,7 +156,9 @@ func podPaths(rs []branches.Resolved) []string {
 // below an allowed root) after the Mount Pod started still shows up (ADR 0002).
 // A prefixed branch gets an emptyDir as its root and the volume at <root>/<prefix>:
 // mergerfs judges a branch read-only by statvfs on its root, so a dir in the
-// read-only root filesystem would refuse NC's unlink and rename too.
+// read-only root filesystem would refuse NC's unlink and rename too. The emptyDir
+// is a tiny tmpfs: mergerfs adds each branch root's filesystem to the pool's
+// statfs, and the kubelet disk there would inflate the pool's size and free space.
 func volumeMounts(in Input) []corev1.VolumeMount {
 	hc := ptr.To(corev1.MountPropagationHostToContainer)
 	out := []corev1.VolumeMount{{Name: volRun, MountPath: RunPath, MountPropagation: ptr.To(corev1.MountPropagationNone)}}
@@ -182,7 +189,8 @@ func volumes(in Input) []corev1.Volume {
 			continue
 		}
 		if in.Spec.Branches[i].Prefix != "" {
-			out = append(out, corev1.Volume{Name: volPrefix + strconv.Itoa(i), VolumeSource: corev1.VolumeSource{EmptyDir: &corev1.EmptyDirVolumeSource{}}})
+			out = append(out, corev1.Volume{Name: volPrefix + strconv.Itoa(i), VolumeSource: corev1.VolumeSource{EmptyDir: &corev1.EmptyDirVolumeSource{
+				Medium: corev1.StorageMediumMemory, SizeLimit: ptr.To(prefixDirSize)}}})
 		}
 		out = append(out, corev1.Volume{Name: volBranch + strconv.Itoa(i), VolumeSource: dir(r.Path)})
 	}

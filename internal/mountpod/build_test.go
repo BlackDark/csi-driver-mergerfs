@@ -116,7 +116,7 @@ func TestBuildPrefix(t *testing.T) {
 	for _, v := range pod.Spec.Volumes {
 		vols[v.Name] = v.VolumeSource
 	}
-	if v := vols["prefix-1"]; v.EmptyDir == nil {
+	if v := vols["prefix-1"].EmptyDir; v == nil || v.Medium != corev1.StorageMediumMemory || v.SizeLimit == nil || v.SizeLimit.String() != "1Mi" {
 		t.Errorf("prefix volume: %+v", v)
 	}
 	if v := vols["branch-1"]; v.HostPath == nil || v.HostPath.Path != in.Branches[1].Path {

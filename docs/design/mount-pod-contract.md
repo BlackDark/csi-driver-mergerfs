@@ -10,7 +10,7 @@ How the node plugin and a Mount Pod work together. Background: [ADR 0001](../adr
   - `fuse/`: the pool's FUSE mountpoint. Only the node plugin mounts it.
   - `handoff.sock`: unix socket served by the node plugin, mode `0660`.
 - The Mount Pod mounts the pool dir at `/run/mergerfs-pool` with propagation `None`, so the plugin's later mount on `fuse/` stays invisible to it. mergerfs is told to mount on `/run/mergerfs-pool/fuse`; nothing is ever mounted there.
-- Branches: consumer volume `i` at `/branches/<i>`, allowed hostPath roots at their host path, all `HostToContainer` (ADR 0002). With `prefix`, `/branches/<i>` is an emptyDir and the volume sits at `/branches/<i>/<prefix>`.
+- Branches: consumer volume `i` at `/branches/<i>`, allowed hostPath roots at their host path, all `HostToContainer` (ADR 0002). With `prefix`, `/branches/<i>` is an emptyDir (`medium: Memory`, `sizeLimit: 1Mi`) and the volume sits at `/branches/<i>/<prefix>`.
 - Pod: `restartPolicy: Never`, `automountServiceAccountToken: false`, `enableServiceLinks: false`, non-root uid/gid from `mountPod.uid`/`gid`, no capabilities, read-only root filesystem, `terminationGracePeriodSeconds: 10`, priority `system-node-critical`. The container runs `/usr/local/bin/mergerfs -f -o auto_unmount,<mergerfsOptions> <branches> /run/mergerfs-pool/fuse` with env `MERGERFS_CSI_HANDOFF=/run/mergerfs-pool/handoff.sock`.
 
 ## Handoff protocol
