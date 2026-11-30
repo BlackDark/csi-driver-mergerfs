@@ -25,6 +25,7 @@ run = [
   "helm template t charts/csi-driver-mergerfs --set controller.enabled=false --set storageClass.enabled=true --set storageClass.parameters.branches=x > /dev/null",
   # no --api-versions: offline renderers (Flux diff tools, CI) never see the cluster's CRDs
   "test \"$(helm template t charts/csi-driver-mergerfs --set metrics.serviceMonitor.enabled=true | grep -cE '^kind: ServiceMonitor$')\" = 1",
+  "helm template t charts/csi-driver-mergerfs --set metrics.dashboard.enabled=true | grep -q '\"uid\": \"csi-driver-mergerfs\"'",
 ]
 
 [tasks."test:fuse"]
