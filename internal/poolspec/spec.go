@@ -159,10 +159,11 @@ func checkPrefix(b *Branch) error {
 			return fmt.Errorf("prefix %q may not contain a .. element", b.Prefix)
 		}
 	}
-	b.Prefix = filepath.Clean(b.Prefix)
-	if b.Prefix == "." {
+	clean := filepath.Clean(b.Prefix)
+	if clean == "." {
 		return fmt.Errorf("prefix %q names no dir", b.Prefix)
 	}
+	b.Prefix = clean
 	return nil
 }
 

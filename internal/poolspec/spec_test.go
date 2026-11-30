@@ -57,7 +57,7 @@ func TestParseRejects(t *testing.T) {
 		"prefix hostPath": {map[string]string{KeyBranches: `[{"type":"hostPath","path":"/srv/media","mode":"NC","prefix":"all"}]`}, "only for *Ref"},
 		"prefix abs":      {map[string]string{KeyBranches: `[{"type":"csiRef","volumeName":"a","mode":"NC","prefix":"/all"}]`}, "must be relative"},
 		"prefix dotdot":   {map[string]string{KeyBranches: `[{"type":"csiRef","volumeName":"a","mode":"NC","prefix":"a/../../x"}]`}, "may not contain a .."},
-		"prefix dot":      {map[string]string{KeyBranches: `[{"type":"csiRef","volumeName":"a","mode":"RO","prefix":"./"}]`}, "names no dir"},
+		"prefix dot":      {map[string]string{KeyBranches: `[{"type":"csiRef","volumeName":"a","mode":"RO","prefix":"./"}]`}, `prefix "./" names no dir`},
 		"prefix colon":    {map[string]string{KeyBranches: `[{"type":"csiRef","volumeName":"a","mode":"NC","prefix":"a:b"}]`}, "may not contain"},
 		"option":          {map[string]string{KeyBranches: `[{"type":"csiRef","volumeName":"a"}]`, KeyOptions: "log.file=/x"}, `"log.file" is not allowed`},
 		"reserved":        {map[string]string{KeyBranches: `[{"type":"csiRef","volumeName":"a"}]`, KeyOptions: "branches=/", KeyAllowAllOptions: "true"}, "set by the driver"},

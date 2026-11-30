@@ -147,8 +147,8 @@ func TestPrefixFollowsRemount(t *testing.T) {
 		t.Fatal(err)
 	}
 	dir := "/var/lib/kubelet/pods/" + string(pod.UID) + "/volumes/kubernetes.io~empty-dir/remote"
-	nodeExec(t, "mount -t tmpfs -o uid=1000,gid=1000 e2e-remount "+dir+" && echo after > "+dir+"/f")
 	t.Cleanup(func() { _, _ = exec.Command("docker", "exec", kindNode(), "umount", "-l", dir).CombinedOutput() })
+	nodeExec(t, "mount -t tmpfs -o uid=1000,gid=1000 e2e-remount "+dir+" && echo after > "+dir+"/f")
 	if out := mustSh(c, t, "prefix-remount", "cat /media/a/b/f"); out != "after\n" {
 		t.Errorf("after remount: %q", out)
 	}

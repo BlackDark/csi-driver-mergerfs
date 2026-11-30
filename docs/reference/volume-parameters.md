@@ -36,7 +36,7 @@ Volume attributes of an inline volume (`csi.volumeAttributes`), a PV (`csi.volum
 
 The pool then has `all/tv/…` from both branches and `usenet/` from the local one only. Unlink and rename of remote files under `all/` still work with `NC`. The dirs above the volume are an emptyDir of the Mount Pod, so:
 - `RW` with `prefix` is rejected: creates outside the prefix would land in that emptyDir and vanish with the Mount Pod.
-- With the default `statfs=base`, the pool's free space counts that emptyDir's filesystem (the node's kubelet disk), not the volume.
+- With the default `statfs=base`, the pool's free space counts that emptyDir's filesystem (the node's kubelet disk), not the volume. `statfs-ignore=nc` (or `ro` for an `RO` branch) drops its available space; its size still counts unless it shares a disk with another branch.
 - The pool root takes owner and mode from the branch `func.getattr` picks: the first one with the default `ff`, so list an unprefixed branch first. With `newest`, the emptyDir (root, `0777`) shows through until the other branch root is newer.
 
 Rules:
