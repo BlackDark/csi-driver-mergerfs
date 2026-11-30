@@ -42,6 +42,9 @@ type Branch struct {
 	Path       string `json:"path,omitempty"`       // hostPath
 	VolumeName string `json:"volumeName,omitempty"` // *Ref: the consumer pod's volume name
 	Mode       string `json:"mode,omitempty"`       // RW (default), RO or NC
+	// Prefix (*Ref, NC or RO only) is the relative dir the volume shows up at inside
+	// its branch, so it can sit below the pool root (ADR 0002).
+	Prefix string `json:"prefix,omitempty"`
 }
 
 // Spec is one pool's parsed attributes.
@@ -123,14 +126,45 @@ func validateBranch(b *Branch, allowed []string) error {
 		if b.VolumeName != "" {
 			return errors.New("hostPath takes path, not volumeName")
 		}
+		if b.Prefix != "" {
+			return errors.New("prefix is only for *Ref branches; point path at the dir instead")
+		}
 		return checkHostPath(b, allowed)
 	case TypePVCRef, TypeEmptyDirRef, TypeCSIRef:
 		if b.Path != "" {
 			return fmt.Errorf("%s takes volumeName, not path", b.Type)
 		}
-		return checkVolumeName(b.VolumeName)
+		if err := checkVolumeName(b.VolumeName); err != nil {
+			return err
+		}
+		return checkPrefix(b)
 	}
 	return fmt.Errorf("unknown type %q", b.Type)
+}
+
+// checkPrefix rejects RW: creates outside the prefix would land in the Mount Pod's
+// emptyDir and vanish with it.
+func checkPrefix(b *Branch) error {
+	if b.Prefix == "" {
+		return nil
+	}
+	if b.Mode == ModeRW {
+		return errors.New("prefix needs mode NC or RO, not RW")
+	}
+	if filepath.IsAbs(b.Prefix) || strings.ContainsAny(b.Prefix, pathUnsafe) {
+		return fmt.Errorf("prefix %q must be relative and may not contain one of %q", b.Prefix, pathUnsafe)
+	}
+	for _, part := range strings.Split(b.Prefix, "/") {
+		if part == ".." {
+			return fmt.Errorf("prefix %q may not contain a .. element", b.Prefix)
+		}
+	}
+	clean := filepath.Clean(b.Prefix)
+	if clean == "." {
+		return fmt.Errorf("prefix %q names no dir", b.Prefix)
+	}
+	b.Prefix = clean
+	return nil
 }
 
 // pathUnsafe are characters mergerfs gives meaning in a branch list (':' separates,

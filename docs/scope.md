@@ -6,6 +6,7 @@ What the driver does, what it does not do, and why. Terms: [GLOSSARY.md](../GLOS
 
 - Pools over the consumer pod's own volumes (any CSI PVC, generic ephemeral volumes, inline CSI volumes, emptyDirs) and over host paths below admin-allowed roots, in any order and mix.
 - Per-branch mode `RW`, `RO` or `NC`, so a local disk can take every write while a remote branch (for example an rclone volume) is only read.
+- `prefix` places an `NC` or `RO` volume branch below the pool root (`all/` of a local disk with `all/` and `usenet/`), matching host setups that mount the remote inside a branch dir.
 - Inline, Static and Dynamic Volumes. Dynamic Volumes copy the StorageClass parameters into the PV; there is nothing to provision.
 - Allowlisted mergerfs options; `allowAllOptions` on PVs and StorageClasses for anything else.
 - Pools survive node plugin restarts and `helm upgrade`: the pool's mergerfs runs in its own Mount Pod, and the restarted plugin adopts it (ADR 0001).

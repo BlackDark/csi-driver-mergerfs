@@ -3,6 +3,7 @@
 package e2e
 
 import (
+	"os/exec"
 	"strings"
 	"testing"
 
@@ -100,4 +101,63 @@ func TestDynamicVolume(t *testing.T) {
 	if got := nodeExec(t, "ls "+dir); got != "seed.txt\nw.txt\n" {
 		t.Errorf("host dir: %q", got)
 	}
+}
+
+// TestPrefixBranch: the systemd layout. A hostPath RW disk with all/ and usenet/, and a
+// "remote" volume mounted at all/ through prefix. The pool merges all/ from both, keeps
+// usenet/ local, puts creates under all/ on the disk, and NC still unlinks and renames
+// remote files. The remote here is an inline volume of this driver: a real CSI mount.
+func TestPrefixBranch(t *testing.T) {
+	t.Parallel()
+	c := ctx(t)
+	local := hostDir(t, "prefix-local", map[string]string{"marker": "local"})
+	remote := hostDir(t, "prefix-remote", nil)
+	nodeExec(t, "mkdir -p "+local+"/all/tv/Bar "+local+"/usenet "+remote+"/tv/Foo && echo foo > "+remote+"/tv/Foo/ep1 && "+
+		"echo old > "+remote+"/tv/Foo/old && chown -R 1000:1000 "+local+" "+remote)
+	branches := `[{"type":"hostPath","path":"` + local + `"},{"type":"csiRef","volumeName":"remote","mode":"NC","prefix":"all"}]`
+	createPod(c, t, "prefix", podSpec(
+		poolVolume("remote", `[{"type":"hostPath","path":"`+remote+`"}]`, ""),
+		poolVolume("media", branches, "category.create=ff")))
+	waitRunning(c, t, "prefix")
+	out := mustSh(c, t, "prefix", `ls /media; ls /media/all/tv; cat /media/all/tv/Foo/ep1;
+		echo new > /media/all/tv/Foo/ep2; rm /media/all/tv/Foo/old; mv /media/all/tv/Foo/ep1 /media/all/tv/Foo/ep1.mkv; ls /media/all/tv/Foo`)
+	if out != "all\nmarker\nusenet\nBar\nFoo\nfoo\nep1.mkv\nep2\n" {
+		t.Errorf("pool: %q", out)
+	}
+	if got := nodeExec(t, "cd "+local+" && find all -type f; cd "+remote+" && find . -type f"); got != "all/tv/Foo/ep2\n./tv/Foo/ep1.mkv\n" {
+		t.Errorf("branches after writes: %q", got)
+	}
+}
+
+// TestPrefixFollowsRemount: a remount of a prefixed branch volume after the pool
+// started (a replaced rclone Mount Pod) shows up below the prefix (HostToContainer).
+func TestPrefixFollowsRemount(t *testing.T) {
+	t.Parallel()
+	c := ctx(t)
+	local := hostDir(t, "prefix-remount", nil)
+	branches := `[{"type":"hostPath","path":"` + local + `"},{"type":"emptyDirRef","volumeName":"remote","mode":"NC","prefix":"a/b"}]`
+	createPod(c, t, "prefix-remount", podSpec(emptyDir("remote"), poolVolume("media", branches, "cache.files=off,cache.entry=0,cache.attr=0")))
+	waitRunning(c, t, "prefix-remount")
+	mustSh(c, t, "prefix-remount", "echo before > /remote/f")
+	if out := mustSh(c, t, "prefix-remount", "cat /media/a/b/f"); out != "before\n" {
+		t.Fatalf("before remount: %q", out)
+	}
+	pod, err := cs.CoreV1().Pods(appNS).Get(c, "prefix-remount", metav1.GetOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	dir := "/var/lib/kubelet/pods/" + string(pod.UID) + "/volumes/kubernetes.io~empty-dir/remote"
+	t.Cleanup(func() { _, _ = exec.Command("docker", "exec", kindNode(), "umount", "-l", dir).CombinedOutput() })
+	nodeExec(t, "mount -t tmpfs -o uid=1000,gid=1000 e2e-remount "+dir+" && echo after > "+dir+"/f")
+	if out := mustSh(c, t, "prefix-remount", "cat /media/a/b/f"); out != "after\n" {
+		t.Errorf("after remount: %q", out)
+	}
+}
+
+func TestRejectPrefixRW(t *testing.T) {
+	t.Parallel()
+	c := ctx(t)
+	createPod(c, t, "reject-prefix", podSpec(emptyDir("a"),
+		poolVolume("u", `[{"type":"emptyDirRef","volumeName":"a","prefix":"all"}]`, "")))
+	waitEvent(c, t, "reject-prefix", "FailedMount", "branches[0]: prefix needs mode NC or RO")
 }

@@ -86,6 +86,47 @@ func TestBuildHostOnly(t *testing.T) {
 	}
 }
 
+// TestBuildPrefix: the prefixed volume sits below an emptyDir root, which is the
+// branch mergerfs gets; the unprefixed branches stay as they were.
+func TestBuildPrefix(t *testing.T) {
+	in := input()
+	in.Spec.Branches[1].Prefix = "all/tv"
+	pod, err := Build(in)
+	if err != nil {
+		t.Fatal(err)
+	}
+	c := pod.Spec.Containers[0]
+	if c.Args[3] != "/srv/indigo/media-local=RW:/branches/1=NC" {
+		t.Errorf("branch arg: %q", c.Args[3])
+	}
+	var got []string
+	for _, m := range c.VolumeMounts {
+		p := "-"
+		if m.MountPropagation != nil {
+			p = string(*m.MountPropagation)
+		}
+		got = append(got, m.Name+" "+m.MountPath+" "+p)
+	}
+	want := []string{"run /run/mergerfs-pool None", "prefix-1 /branches/1 -",
+		"branch-1 /branches/1/all/tv HostToContainer", "host-0 /srv/indigo HostToContainer"}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("mounts:\n got %q\nwant %q", got, want)
+	}
+	vols := map[string]corev1.VolumeSource{}
+	for _, v := range pod.Spec.Volumes {
+		vols[v.Name] = v.VolumeSource
+	}
+	if v := vols["prefix-1"]; v.EmptyDir == nil {
+		t.Errorf("prefix volume: %+v", v)
+	}
+	if v := vols["branch-1"]; v.HostPath == nil || v.HostPath.Path != in.Branches[1].Path {
+		t.Errorf("branch volume: %+v", v)
+	}
+	if len(vols) != 4 {
+		t.Errorf("volumes: %v", vols)
+	}
+}
+
 func TestIDPerTarget(t *testing.T) {
 	if ID("v", "/a") == ID("v", "/b") || len(ID("v", "/a")) != 16 {
 		t.Error("ids")

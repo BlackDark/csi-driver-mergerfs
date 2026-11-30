@@ -125,6 +125,7 @@ func podSpec(in Input, branchArg string) corev1.PodSpec {
 const (
 	volRun    = "run"
 	volBranch = "branch-"
+	volPrefix = "prefix-"
 	volHost   = "host-"
 )
 
@@ -148,13 +149,22 @@ func podPaths(rs []branches.Resolved) []string {
 
 // volumeMounts use HostToContainer, so a branch volume kubelet remounts (or a mount
 // below an allowed root) after the Mount Pod started still shows up (ADR 0002).
+// A prefixed branch gets an emptyDir as its root and the volume at <root>/<prefix>:
+// mergerfs judges a branch read-only by statvfs on its root, so a dir in the
+// read-only root filesystem would refuse NC's unlink and rename too.
 func volumeMounts(in Input) []corev1.VolumeMount {
 	hc := ptr.To(corev1.MountPropagationHostToContainer)
 	out := []corev1.VolumeMount{{Name: volRun, MountPath: RunPath, MountPropagation: ptr.To(corev1.MountPropagationNone)}}
 	for i, r := range in.Branches {
-		if r.HostRoot == "" {
-			out = append(out, corev1.VolumeMount{Name: volBranch + strconv.Itoa(i), MountPath: BranchesPath + "/" + strconv.Itoa(i), MountPropagation: hc})
+		if r.HostRoot != "" {
+			continue
 		}
+		dir := BranchesPath + "/" + strconv.Itoa(i)
+		if p := in.Spec.Branches[i].Prefix; p != "" {
+			out = append(out, corev1.VolumeMount{Name: volPrefix + strconv.Itoa(i), MountPath: dir})
+			dir += "/" + p
+		}
+		out = append(out, corev1.VolumeMount{Name: volBranch + strconv.Itoa(i), MountPath: dir, MountPropagation: hc})
 	}
 	for i, root := range branches.HostRoots(in.Branches) {
 		out = append(out, corev1.VolumeMount{Name: volHost + strconv.Itoa(i), MountPath: root, MountPropagation: hc})
@@ -168,9 +178,13 @@ func volumes(in Input) []corev1.Volume {
 	}
 	out := []corev1.Volume{{Name: volRun, VolumeSource: dir(PoolDir(in.Config.KubeletDir, in.ID))}}
 	for i, r := range in.Branches {
-		if r.HostRoot == "" {
-			out = append(out, corev1.Volume{Name: volBranch + strconv.Itoa(i), VolumeSource: dir(r.Path)})
+		if r.HostRoot != "" {
+			continue
 		}
+		if in.Spec.Branches[i].Prefix != "" {
+			out = append(out, corev1.Volume{Name: volPrefix + strconv.Itoa(i), VolumeSource: corev1.VolumeSource{EmptyDir: &corev1.EmptyDirVolumeSource{}}})
+		}
+		out = append(out, corev1.Volume{Name: volBranch + strconv.Itoa(i), VolumeSource: dir(r.Path)})
 	}
 	for i, root := range branches.HostRoots(in.Branches) {
 		out = append(out, corev1.Volume{Name: volHost + strconv.Itoa(i), VolumeSource: dir(root)})

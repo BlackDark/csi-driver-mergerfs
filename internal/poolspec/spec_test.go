@@ -53,6 +53,12 @@ func TestParseRejects(t *testing.T) {
 		"ref with path":   {map[string]string{KeyBranches: `[{"type":"pvcRef","path":"/x","volumeName":"a"}]`}, "takes volumeName"},
 		"bad volume name": {map[string]string{KeyBranches: `[{"type":"emptyDirRef","volumeName":"../x"}]`}, "not a valid"},
 		"unknown type":    {map[string]string{KeyBranches: `[{"type":"nfs"}]`}, "unknown type"},
+		"prefix RW":       {map[string]string{KeyBranches: `[{"type":"pvcRef","volumeName":"a","prefix":"all"}]`}, "branches[0]: prefix needs mode NC or RO"},
+		"prefix hostPath": {map[string]string{KeyBranches: `[{"type":"hostPath","path":"/srv/media","mode":"NC","prefix":"all"}]`}, "only for *Ref"},
+		"prefix abs":      {map[string]string{KeyBranches: `[{"type":"csiRef","volumeName":"a","mode":"NC","prefix":"/all"}]`}, "must be relative"},
+		"prefix dotdot":   {map[string]string{KeyBranches: `[{"type":"csiRef","volumeName":"a","mode":"NC","prefix":"a/../../x"}]`}, "may not contain a .."},
+		"prefix dot":      {map[string]string{KeyBranches: `[{"type":"csiRef","volumeName":"a","mode":"RO","prefix":"./"}]`}, `prefix "./" names no dir`},
+		"prefix colon":    {map[string]string{KeyBranches: `[{"type":"csiRef","volumeName":"a","mode":"NC","prefix":"a:b"}]`}, "may not contain"},
 		"option":          {map[string]string{KeyBranches: `[{"type":"csiRef","volumeName":"a"}]`, KeyOptions: "log.file=/x"}, `"log.file" is not allowed`},
 		"reserved":        {map[string]string{KeyBranches: `[{"type":"csiRef","volumeName":"a"}]`, KeyOptions: "branches=/", KeyAllowAllOptions: "true"}, "set by the driver"},
 		"auto_unmount":    {map[string]string{KeyBranches: `[{"type":"csiRef","volumeName":"a"}]`, KeyOptions: "auto_unmount"}, "set by the driver"},
@@ -66,6 +72,17 @@ func TestParseRejects(t *testing.T) {
 		if !errors.Is(err, ErrInvalid) || !strings.Contains(err.Error(), c.want) {
 			t.Errorf("%s: got %v, want %q", name, err, c.want)
 		}
+	}
+}
+
+func TestPrefix(t *testing.T) {
+	s, err := parse(map[string]string{KeyBranches: `[{"type":"hostPath","path":"/srv/media"},` +
+		`{"type":"pvcRef","volumeName":"remote","mode":"NC","prefix":"all/"},{"type":"emptyDirRef","volumeName":"e","mode":"RO","prefix":"a//b/./c"}]`})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if s.Branches[0].Prefix != "" || s.Branches[1].Prefix != "all" || s.Branches[2].Prefix != "a/b/c" {
+		t.Errorf("prefixes: %+v", s.Branches)
 	}
 }
 
