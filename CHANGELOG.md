@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.2](https://github.com/BlackDark/csi-driver-mergerfs/compare/v0.4.1...v0.4.2) (2026-11-30)
+
+
+### Bug Fixes
+
+* render ServiceMonitor without a CRD capability check ([#54](https://github.com/BlackDark/csi-driver-mergerfs/issues/54)) ([33eef37](https://github.com/BlackDark/csi-driver-mergerfs/commit/33eef3792aa4127b3888701c4f926c78635b1026))
+
 ## [0.4.1](https://github.com/BlackDark/csi-driver-mergerfs/compare/v0.4.0...v0.4.1) (2026-11-30)
 
 
