@@ -27,6 +27,8 @@ Volume attributes of an inline volume (`csi.volumeAttributes`), a PV (`csi.volum
 - `NC`: no create. Reads and actions, but new files never land here. Use it for a remote branch that should only be read or replaced through the local branch.
 - `RO`: no create and no actions (`EROFS`). mergerfs still opens existing files there for writing.
 
+Creates skip an `RW` branch with less than `minfreespace` free (mergerfs default `4G`). When no branch is left, the error is `EROFS` ("Read-only file system") if any branch is `NC` or `RO`, else `ENOSPC`. Set `minfreespace` in `mergerfsOptions` for branches smaller than that, e.g. `minfreespace=1G`.
+
 `prefix` (`*Ref` branches with mode `NC` or `RO` only): a relative dir the volume shows up at inside its branch, for a volume that should sit below the pool root. The host layout `/srv/media-local` (RW, with `all/tv/` and `usenet/`) plus a remote mounted at `/srv/media-remote/all` becomes:
 
 ```json
