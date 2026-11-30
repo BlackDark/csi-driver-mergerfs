@@ -177,3 +177,30 @@ func TestSendFD(t *testing.T) {
 		t.Errorf("read %q %v", b, err)
 	}
 }
+
+func TestWaitCommClosed(t *testing.T) {
+	pair, err := unix.Socketpair(unix.AF_UNIX, unix.SOCK_STREAM, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = unix.Close(pair[0]) }()
+	done := make(chan error, 1)
+	go func() { done <- WaitCommClosed(pair[0]) }()
+	if _, err := unix.Write(pair[1], []byte("x")); err != nil {
+		t.Fatal(err)
+	}
+	select {
+	case err := <-done:
+		t.Fatalf("returned while libfuse's end is open: %v", err)
+	case <-time.After(100 * time.Millisecond):
+	}
+	_ = unix.Close(pair[1])
+	select {
+	case err := <-done:
+		if err != nil {
+			t.Fatal(err)
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("still waiting after close")
+	}
+}

@@ -30,7 +30,13 @@ func TestPoolEmptyDirAndHostPath(t *testing.T) {
 	if got := nodeExec(t, "ls "+remote); got != "remote.txt\n" {
 		t.Errorf("NC branch got a create: %q", got)
 	}
+	if got := nodeExec(t, zombieShimParents); strings.Contains(got, "mergerfs") {
+		t.Errorf("a running mergerfs holds a zombie shim: parents %q", got)
+	}
 }
+
+const zombieShimParents = `for p in $(cat /proc/[0-9]*/stat 2>/dev/null | sed -n 's/.*(mergerfs-fuserm) Z \([0-9]*\) .*/\1/p'); do
+	cat /proc/$p/comm 2>/dev/null; done; true`
 
 // TestBranchModes: RO refuses actions on its files; NC takes no creates but allows them.
 func TestBranchModes(t *testing.T) {

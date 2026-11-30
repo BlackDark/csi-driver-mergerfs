@@ -11,6 +11,8 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strconv"
+	"strings"
 	"syscall"
 	"testing"
 	"time"
@@ -137,6 +139,8 @@ func TestFusePool(t *testing.T) {
 	}
 	waitServing(t, f.fuse)
 
+	shimPID := shimStaysAlive(t, cmd.Process.Pid)
+
 	// Reads see every branch; the NC branch is readable.
 	b, err := os.ReadFile(filepath.Join(f.fuse, "remote.txt"))
 	if err != nil || string(b) != "remote" {
@@ -160,9 +164,65 @@ func TestFusePool(t *testing.T) {
 	// mergerfs gone: the pool reports ENOTCONN until the plugin unmounts it.
 	_ = cmd.Process.Kill()
 	_ = cmd.Wait()
+	waitGoneOrZombie(t, shimPID)
 	var st unix.Statfs_t
 	if err := unix.Statfs(f.fuse, &st); !errors.Is(err, unix.ENOTCONN) {
 		t.Errorf("statfs after kill: %v", err)
 	}
 	must(t, fusemount.Unmount(f.fuse, true))
+}
+
+func procState(pid int) (ppid int, state byte, err error) {
+	b, err := os.ReadFile("/proc/" + strconv.Itoa(pid) + "/stat")
+	if err != nil {
+		return 0, 0, err
+	}
+	// comm may itself contain ')'.
+	fields := strings.Fields(string(b[strings.LastIndexByte(string(b), ')')+1:]))
+	ppid, err = strconv.Atoi(fields[1])
+	return ppid, fields[0][0], err
+}
+
+func children(t *testing.T, parent int) []int {
+	t.Helper()
+	entries, err := os.ReadDir("/proc")
+	must(t, err)
+	var kids []int
+	for _, e := range entries {
+		pid, err := strconv.Atoi(e.Name())
+		if err != nil {
+			continue
+		}
+		if ppid, _, err := procState(pid); err == nil && ppid == parent {
+			kids = append(kids, pid)
+		}
+	}
+	return kids
+}
+
+func shimStaysAlive(t *testing.T, mergerfs int) int {
+	t.Helper()
+	kids := children(t, mergerfs)
+	if len(kids) != 1 {
+		t.Fatalf("mergerfs children: %v", kids)
+	}
+	shim := kids[0]
+	for deadline := time.Now().Add(time.Second); time.Now().Before(deadline); time.Sleep(50 * time.Millisecond) {
+		if _, state, err := procState(shim); err != nil || state == 'Z' {
+			t.Fatalf("shim %d exited while mergerfs runs (state %q, %v)", shim, state, err)
+		}
+	}
+	return shim
+}
+
+func waitGoneOrZombie(t *testing.T, pid int) {
+	t.Helper()
+	deadline := time.Now().Add(10 * time.Second)
+	for time.Now().Before(deadline) {
+		if _, state, err := procState(pid); err != nil || state == 'Z' {
+			return
+		}
+		time.Sleep(50 * time.Millisecond)
+	}
+	t.Errorf("shim %d still running after mergerfs exited", pid)
 }

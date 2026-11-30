@@ -97,6 +97,10 @@ func run(args []string, getenv func(string) string) error {
 	if err != nil {
 		return err
 	}
-	defer func() { _ = unix.Close(fd) }()
-	return handoff.SendFD(commFD, fd)
+	err = handoff.SendFD(commFD, fd)
+	_ = unix.Close(fd)
+	if err != nil {
+		return err
+	}
+	return handoff.WaitCommClosed(commFD)
 }
