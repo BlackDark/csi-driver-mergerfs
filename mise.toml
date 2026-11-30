@@ -23,7 +23,8 @@ run = [
   # one Bidirectional mount only: nested ones stack host mounts on every restart
   "test \"$(helm template t charts/csi-driver-mergerfs --set 'allowedHostPaths={/srv/a,/srv/b}' | grep -c 'mountPropagation: Bidirectional')\" = 1",
   "helm template t charts/csi-driver-mergerfs --set controller.enabled=false --set storageClass.enabled=true --set storageClass.parameters.branches=x > /dev/null",
-  "helm template t charts/csi-driver-mergerfs --api-versions monitoring.coreos.com/v1 --set metrics.serviceMonitor.enabled=true > /dev/null",
+  # no --api-versions: offline renderers (Flux diff tools, CI) never see the cluster's CRDs
+  "test \"$(helm template t charts/csi-driver-mergerfs --set metrics.serviceMonitor.enabled=true | grep -cE '^kind: ServiceMonitor$')\" = 1",
 ]
 
 [tasks."test:fuse"]
