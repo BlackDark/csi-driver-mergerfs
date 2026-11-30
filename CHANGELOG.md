@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.1](https://github.com/BlackDark/csi-driver-mergerfs/compare/v0.4.0...v0.4.1) (2026-11-30)
+
+
+### Bug Fixes
+
+* keep the kubelet disk out of a prefixed pool's size ([#52](https://github.com/BlackDark/csi-driver-mergerfs/issues/52)) ([5be7883](https://github.com/BlackDark/csi-driver-mergerfs/commit/5be78830f71f88c7b48ec400e6072a72c59880bd))
+
 ## [0.4.0](https://github.com/BlackDark/csi-driver-mergerfs/compare/v0.3.0...v0.4.0) (2026-11-30)
 
 
