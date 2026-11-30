@@ -3,6 +3,7 @@ package handoff
 import (
 	"bytes"
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"net"
@@ -137,4 +138,20 @@ func SendFD(commFD, fd int) error {
 		return fmt.Errorf("handoff: send fd to libfuse: %w", err)
 	}
 	return nil
+}
+
+// WaitCommClosed blocks until libfuse closes _FUSE_COMMFD. With auto_unmount libfuse
+// never reaps the helper, so a helper that exits earlier stays a zombie.
+func WaitCommClosed(commFD int) error {
+	buf := make([]byte, 16)
+	for {
+		n, err := unix.Read(commFD, buf)
+		switch {
+		case errors.Is(err, unix.EINTR):
+		case err != nil:
+			return fmt.Errorf("handoff: wait for libfuse: %w", err)
+		case n == 0:
+			return nil
+		}
+	}
 }
