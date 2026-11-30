@@ -22,6 +22,7 @@ const (
 	// AnnotationWorkload is the consumer pod as JSON {"ns","name","uid"}, so a
 	// restarted node plugin can still send it Events and heal it.
 	AnnotationWorkload = driver.Name + "/workload"
+	AnnotationBranches = driver.Name + "/branches"
 
 	AppName   = "csi-driver-mergerfs"
 	Component = "pool"

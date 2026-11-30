@@ -187,4 +187,27 @@ func TestPrefixStatfs(t *testing.T) {
 	if kb < 64*1024 || kb > 65*1024 {
 		t.Errorf("pool size %d KiB, want the 64M local branch plus at most 1Mi", kb)
 	}
+
+	id := `id="` + poolID(c, t, "prefix-statfs") + `"`
+	var m string
+	poll(c, t, "pool metrics", func() (bool, error) {
+		m = nodeMetrics(c, t)
+		return len(samples(m, "csi_mergerfs_branch_size_bytes", id)) == 2, nil
+	})
+	if got := samples(m, "csi_mergerfs_pool_info", id, `pod_namespace="`+appNS+`"`, `pod_name="prefix-statfs"`); len(got) != 1 {
+		t.Errorf("pool_info: %v", got)
+	}
+	if got := samples(m, "csi_mergerfs_branch_size_bytes", id, `branch="0"`, `type="hostPath"`, `mode="RW"`); len(got) != 1 || got[0] != 64<<20 {
+		t.Errorf("hostPath branch size: %v", got)
+	}
+	if got := samples(m, "csi_mergerfs_branch_size_bytes", id, `branch="1"`, `type="emptyDirRef"`, `mode="NC"`); len(got) != 1 || got[0] <= 1<<20 {
+		t.Errorf("prefixed branch size %v: want its volume, not the 1Mi tmpfs above it", got)
+	}
+	if got := samples(m, "csi_mergerfs_branch_available_bytes", id, `branch="0"`); len(got) != 1 || got[0] <= 0 || got[0] > 64<<20 {
+		t.Errorf("hostPath branch available: %v", got)
+	}
+	deletePod(c, t, "prefix-statfs")
+	poll(c, t, "pool metrics gone", func() (bool, error) {
+		return !strings.Contains(nodeMetrics(c, t), id), nil
+	})
 }

@@ -28,7 +28,7 @@ func (s *Server) NodeUnpublishVolume(_ context.Context, req *csi.NodeUnpublishVo
 	s.forgetTarget(target)
 	p := s.getPool(id)
 	if p == nil {
-		p = s.newPool(id, target, req.GetVolumeId(), nil)
+		p = s.newPool(id, target, req.GetVolumeId(), nil, nil)
 	}
 	s.stopPool(p)
 	return &csi.NodeUnpublishVolumeResponse{}, nil

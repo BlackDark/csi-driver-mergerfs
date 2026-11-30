@@ -25,6 +25,8 @@ type pool struct {
 	poolDir, fuseDir           string
 	workload                   *corev1.ObjectReference // consumer pod; nil when unknown
 	image                      string
+	branches                   []mountpod.Branch
+	capacity                   []atomic.Pointer[branchCapacity]
 
 	mounted     chan struct{} // the shim got the fd
 	mountedOnce sync.Once
@@ -55,11 +57,12 @@ func closed(c <-chan struct{}) bool {
 	}
 }
 
-func (s *Server) newPool(id, target, volumeID string, workload *corev1.ObjectReference) *pool {
+func (s *Server) newPool(id, target, volumeID string, workload *corev1.ObjectReference, bs []mountpod.Branch) *pool {
 	kd := s.cfg.Pod.KubeletDir
 	return &pool{
 		id: id, name: mountpod.Name(id), target: target, volumeID: volumeID, workload: workload,
 		poolDir: mountpod.PoolDir(kd, id), fuseDir: mountpod.FuseDir(kd, id), image: s.cfg.Pod.Image,
+		branches: bs, capacity: make([]atomic.Pointer[branchCapacity], len(bs)),
 		mounted: make(chan struct{}), lost: make(chan struct{}), served: make(chan struct{}),
 	}
 }

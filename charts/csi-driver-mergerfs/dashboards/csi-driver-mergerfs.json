@@ -420,6 +420,90 @@
           "refId": "A"
         }
       ]
+    },
+    {
+      "id": 12,
+      "type": "table",
+      "title": "Pools and consumers",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 40
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "options": {
+        "showHeader": true
+      },
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true
+            },
+            "renameByName": {
+              "Value": "healthy"
+            }
+          }
+        }
+      ],
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "refId": "A",
+          "format": "table",
+          "instant": true,
+          "expr": "max by (id, volume_id, pod_namespace, pod_name) (csi_mergerfs_pool_info{namespace=~\"$namespace\", job=~\"$job\"}) * on (id) group_left () min by (id) (csi_mergerfs_mount_healthy{namespace=~\"$namespace\", job=~\"$job\"})"
+        }
+      ]
+    },
+    {
+      "id": 13,
+      "type": "timeseries",
+      "title": "RW branch free space",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 40
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "min": 0,
+          "max": 1
+        },
+        "overrides": []
+      },
+      "options": {},
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "refId": "A",
+          "legendFormat": "{{pod_namespace}}/{{pod_name}} branch {{branch}}",
+          "expr": "min by (id, branch) (csi_mergerfs_branch_available_bytes{namespace=~\"$namespace\", job=~\"$job\", mode=\"RW\"} / csi_mergerfs_branch_size_bytes{namespace=~\"$namespace\", job=~\"$job\", mode=\"RW\"}) * on (id) group_left (pod_namespace, pod_name) max by (id, pod_namespace, pod_name) (csi_mergerfs_pool_info{namespace=~\"$namespace\", job=~\"$job\"})"
+        }
+      ]
     }
   ]
 }

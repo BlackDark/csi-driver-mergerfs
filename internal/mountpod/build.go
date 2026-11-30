@@ -36,6 +36,13 @@ type Workload struct {
 	UID       string `json:"uid,omitempty"`
 }
 
+// Branch is a pool branch with its node path.
+type Branch struct {
+	Type string `json:"type"`
+	Mode string `json:"mode"`
+	Path string `json:"path"`
+}
+
 // Input is one Mount Pod to build.
 type Input struct {
 	Config   Config
@@ -54,7 +61,15 @@ func Build(in Input) (corev1.Pod, error) {
 	if err != nil {
 		return corev1.Pod{}, err
 	}
-	ann := map[string]string{AnnotationVolumeID: in.VolumeID, AnnotationTarget: in.Target}
+	bs := make([]Branch, len(in.Branches))
+	for i, r := range in.Branches {
+		bs[i] = Branch{Type: in.Spec.Branches[i].Type, Mode: in.Spec.Branches[i].Mode, Path: r.Path}
+	}
+	b, err := json.Marshal(bs)
+	if err != nil {
+		return corev1.Pod{}, fmt.Errorf("mountpod: branches: %w", err)
+	}
+	ann := map[string]string{AnnotationVolumeID: in.VolumeID, AnnotationTarget: in.Target, AnnotationBranches: string(b)}
 	if in.Workload != nil {
 		b, err := json.Marshal(in.Workload)
 		if err != nil {
@@ -79,6 +94,15 @@ func DecodeWorkload(pod *corev1.Pod) *Workload {
 		return nil
 	}
 	return &w
+}
+
+// DecodeBranches reads AnnotationBranches; nil when missing or malformed.
+func DecodeBranches(pod *corev1.Pod) []Branch {
+	var bs []Branch
+	if json.Unmarshal([]byte(pod.Annotations[AnnotationBranches]), &bs) != nil {
+		return nil
+	}
+	return bs
 }
 
 // podSpec pins the pod to its node. RestartPolicy Never: a restarted mergerfs would
