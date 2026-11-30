@@ -1,5 +1,24 @@
 # Changelog
 
+## [0.5.0](https://github.com/BlackDark/csi-driver-mergerfs/compare/v0.4.2...v0.5.0) (2026-11-30)
+
+
+### Features
+
+* **node:** metrics for pool consumers and branch capacity ([7aa946a](https://github.com/BlackDark/csi-driver-mergerfs/commit/7aa946a5053779ce55f6b896540848247b574080)), closes [#58](https://github.com/BlackDark/csi-driver-mergerfs/issues/58)
+* optional Grafana dashboard in the chart ([c6e0b0f](https://github.com/BlackDark/csi-driver-mergerfs/commit/c6e0b0fb2d6585ecbb6e899a3ac80f2ee73542e6))
+
+
+### Bug Fixes
+
+* scope the whole mergerfs dashboard by the namespace variable ([cab3774](https://github.com/BlackDark/csi-driver-mergerfs/commit/cab3774a691b2996943d2d7a1ce0336814a74c31))
+* **shim:** stay alive until mergerfs closes _FUSE_COMMFD ([#60](https://github.com/BlackDark/csi-driver-mergerfs/issues/60)) ([88d0389](https://github.com/BlackDark/csi-driver-mergerfs/commit/88d0389b737e59f284e0e96cc0aa833ecd1b9ce5)), closes [#56](https://github.com/BlackDark/csi-driver-mergerfs/issues/56)
+
+
+### Documentation
+
+* creates fail with EROFS below minfreespace ([6360cb4](https://github.com/BlackDark/csi-driver-mergerfs/commit/6360cb48bc5438d07746a8a0953e23f873e68595))
+
 ## [0.4.2](https://github.com/BlackDark/csi-driver-mergerfs/compare/v0.4.1...v0.4.2) (2026-11-30)
 
 
