@@ -34,10 +34,10 @@ Volume attributes of an inline volume (`csi.volumeAttributes`), a PV (`csi.volum
  {"type":"pvcRef","volumeName":"remote","mode":"NC","prefix":"all"}]
 ```
 
-The pool then has `all/tv/…` from both branches and `usenet/` from the local one only. Unlink and rename of remote files under `all/` still work with `NC`. The dirs above the volume are an emptyDir of the Mount Pod, so:
+The pool then has `all/tv/…` from both branches and `usenet/` from the local one only. Unlink and rename of remote files under `all/` still work with `NC`. The dirs above the volume are a 1Mi memory emptyDir of the Mount Pod, so:
 - `RW` with `prefix` is rejected: creates outside the prefix would land in that emptyDir and vanish with the Mount Pod.
-- With the default `statfs=base`, the pool's free space counts that emptyDir's filesystem (the node's kubelet disk), not the volume. `statfs-ignore=nc` (or `ro` for an `RO` branch) drops its available space; its size still counts unless it shares a disk with another branch.
-- The pool root takes owner and mode from the branch `func.getattr` picks: the first one with the default `ff`, so list an unprefixed branch first. With `newest`, the emptyDir (root, `0777`) shows through until the other branch root is newer.
+- The pool's size and free space stay those of the other branches: mergerfs counts the branch root's filesystem, which is that 1Mi tmpfs. The volume below the prefix is not counted, as with any mount below a branch root.
+- The pool root takes owner and mode from the branch `func.getattr` picks: the first one with the default `ff`, so list an unprefixed branch first. With `newest`, the emptyDir (root, `1777`) shows through until the other branch root is newer.
 
 Rules:
 - Every `volumeName` must be in some container's `volumeMounts`: kubelet does not mount unused volumes. Mounting it in an init container is enough.

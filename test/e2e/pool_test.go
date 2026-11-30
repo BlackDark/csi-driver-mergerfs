@@ -4,6 +4,7 @@ package e2e
 
 import (
 	"os/exec"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -160,4 +161,24 @@ func TestRejectPrefixRW(t *testing.T) {
 	createPod(c, t, "reject-prefix", podSpec(emptyDir("a"),
 		poolVolume("u", `[{"type":"emptyDirRef","volumeName":"a","prefix":"all"}]`, "")))
 	waitEvent(c, t, "reject-prefix", "FailedMount", "branches[0]: prefix needs mode NC or RO")
+}
+
+// TestPrefixStatfs: the dirs above a prefixed volume add nothing to the pool's size.
+// The local branch is its own 64M tmpfs, so a disk-backed parent (the kubelet disk,
+// 0.4.0) would show up as extra size; the parent tmpfs adds at most 1Mi.
+func TestPrefixStatfs(t *testing.T) {
+	t.Parallel()
+	c := ctx(t)
+	local := filepath.Join(hostRoot, "prefix-statfs")
+	t.Cleanup(func() {
+		_, _ = exec.Command("docker", "exec", kindNode(), "sh", "-c", "umount -l "+local+"; rm -rf "+local).CombinedOutput()
+	})
+	nodeExec(t, "mkdir -p "+local+" && mount -t tmpfs -o size=64m,uid=1000,gid=1000 e2e-statfs "+local)
+	branches := `[{"type":"hostPath","path":"` + local + `"},{"type":"emptyDirRef","volumeName":"remote","mode":"NC","prefix":"all"}]`
+	createPod(c, t, "prefix-statfs", podSpec(emptyDir("remote"), poolVolume("media", branches, "")))
+	waitRunning(c, t, "prefix-statfs")
+	kb := lines(t, mustSh(c, t, "prefix-statfs", "stat -f -c '%b %S' /media | awk '{print $1 * $2 / 1024}'"))
+	if kb < 64*1024 || kb > 65*1024 {
+		t.Errorf("pool size %d KiB, want the 64M local branch plus at most 1Mi", kb)
+	}
 }
