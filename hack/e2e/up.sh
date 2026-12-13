@@ -12,7 +12,7 @@ root="$here/../.."
 chart="$root/charts/csi-driver-mergerfs"
 node="$CLUSTER-control-plane"
 
-if ! kind get clusters | grep -qx "$CLUSTER"; then
+if ! grep -qx "$CLUSTER" < <(kind get clusters); then
   kind create cluster --name "$CLUSTER" --config "$here/kind.yaml" --wait 120s
 fi
 kubectl config use-context "kind-$CLUSTER" >/dev/null
