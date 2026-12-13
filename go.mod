@@ -1,6 +1,6 @@
 module github.com/BlackDark/csi-driver-mergerfs
 
-go 1.27.4
+go 1.27.5
 
 require (
 	github.com/container-storage-interface/spec v1.14.0
