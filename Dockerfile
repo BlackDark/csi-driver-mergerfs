@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183
 # build: compile in the image (release); local: hack/e2e/up.sh prebuilt bin/.
 ARG BIN=build
-FROM --platform=$BUILDPLATFORM golang:1.27.5-bookworm@sha256:c86144cee9ad7147914f483dad1b52a6442f6330eb5f092b9647d1719822990c AS build
+FROM --platform=$BUILDPLATFORM golang:1.27.5-bookworm@sha256:d545147393d9f53226bb60624f0f53a6173493c9d3eb456ec800e15b9152036e AS build
 WORKDIR /src
 COPY go.mod go.sum ./
 RUN --mount=type=cache,target=/go/pkg/mod go mod download
@@ -25,7 +25,7 @@ FROM bin-${BIN} AS bin
 # binary is taken, not its setuid mergerfs-fusermount: the shim replaces it.
 # The pinned release tag over HTTPS is the trust anchor (no per-arch sums), so Renovate
 # bumps the version alone; the published image is signed and carries provenance.
-FROM --platform=$BUILDPLATFORM golang:1.27.5-bookworm@sha256:c86144cee9ad7147914f483dad1b52a6442f6330eb5f092b9647d1719822990c AS mergerfs
+FROM --platform=$BUILDPLATFORM golang:1.27.5-bookworm@sha256:d545147393d9f53226bb60624f0f53a6173493c9d3eb456ec800e15b9152036e AS mergerfs
 # renovate: datasource=github-releases depName=trapexit/mergerfs
 ARG MERGERFS_VERSION=2.42.0
 ARG TARGETARCH
