@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.5.1](https://github.com/BlackDark/csi-driver-mergerfs/compare/v0.5.0...v0.5.1) (2026-12-22)
+
+
+### Bug Fixes
+
+* **deps:** update go modules (non-major) ([#74](https://github.com/BlackDark/csi-driver-mergerfs/issues/74)) ([4fb7d6d](https://github.com/BlackDark/csi-driver-mergerfs/commit/4fb7d6d44f79628b9d0920c0bf0b3b113dd3e729))
+* **deps:** update go modules (non-major) ([#83](https://github.com/BlackDark/csi-driver-mergerfs/issues/83)) ([bb33c1e](https://github.com/BlackDark/csi-driver-mergerfs/commit/bb33c1e6f3539fa63c2d986a6f0209bcdf3b2c13))
+* **deps:** update go modules (non-major) ([#88](https://github.com/BlackDark/csi-driver-mergerfs/issues/88)) ([b10043b](https://github.com/BlackDark/csi-driver-mergerfs/commit/b10043b47aa84dfc38668ce08596204a6e1e3f72))
+* **deps:** update go modules (non-major) ([#91](https://github.com/BlackDark/csi-driver-mergerfs/issues/91)) ([a75712e](https://github.com/BlackDark/csi-driver-mergerfs/commit/a75712e0b82b0ea4f79fb2187e7613a31ee87a50))
+* **deps:** update k8s.io/utils digest to 0fdc4ec ([#64](https://github.com/BlackDark/csi-driver-mergerfs/issues/64)) ([ef1624b](https://github.com/BlackDark/csi-driver-mergerfs/commit/ef1624b9ae5defa53023de9e2bf1cb5f07cde49f))
+* **deps:** update kubernetes monorepo to v0.37.4 ([#68](https://github.com/BlackDark/csi-driver-mergerfs/issues/68)) ([914ff9f](https://github.com/BlackDark/csi-driver-mergerfs/commit/914ff9f26ded5d2d35e0f23afb03b5993d5c7eb6))
+* **deps:** update module golang.org/x/sys to v0.51.0 ([#75](https://github.com/BlackDark/csi-driver-mergerfs/issues/75)) ([17a3d9b](https://github.com/BlackDark/csi-driver-mergerfs/commit/17a3d9baafa3f2ade61703782a9908d9bc7a0d3e))
+* **deps:** update module k8s.io/client-go to v0.38.0 ([#86](https://github.com/BlackDark/csi-driver-mergerfs/issues/86)) ([86dc67a](https://github.com/BlackDark/csi-driver-mergerfs/commit/86dc67ada59161b0d1cefaa7c81ed7e05c39895a))
+* **deps:** update module k8s.io/mount-utils to v0.38.0 ([#87](https://github.com/BlackDark/csi-driver-mergerfs/issues/87)) ([733b964](https://github.com/BlackDark/csi-driver-mergerfs/commit/733b964710759ea37889083433f2dc8731fcfa6f))
+
 ## [0.5.0](https://github.com/BlackDark/csi-driver-mergerfs/compare/v0.4.2...v0.5.0) (2026-11-30)
 
 
