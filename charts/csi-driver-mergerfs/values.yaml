@@ -82,7 +82,7 @@ mountPod:
   tolerations: null
   # After a lost Mount Pod, evict the consumer pods whose pool died, so their
   # controller recreates them and they remount. Pods without a controller are
-  # left alone. Grants the node plugin pods/eviction create. Risks: docs/operations.md.
+  # left alone. Grants the node plugin pods/eviction create. Details: docs/operations.md.
   healWorkloads:
     enabled: false
   resources:
