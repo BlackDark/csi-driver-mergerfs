@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.5.2](https://github.com/BlackDark/csi-driver-mergerfs/compare/v0.5.1...v0.5.2) (2026-12-26)
+
+
+### Bug Fixes
+
+* **deps:** update go modules (non-major) ([#99](https://github.com/BlackDark/csi-driver-mergerfs/issues/99)) ([27848d0](https://github.com/BlackDark/csi-driver-mergerfs/commit/27848d02fce2adc5375003af389d022551bf45d2))
+
+
+### Documentation
+
+* correct CI skip rule and a values.yaml pointer ([#94](https://github.com/BlackDark/csi-driver-mergerfs/issues/94)) ([ff23102](https://github.com/BlackDark/csi-driver-mergerfs/commit/ff231024018ec03f27294d103451d1463e83c7f2))
+
 ## [0.5.1](https://github.com/BlackDark/csi-driver-mergerfs/compare/v0.5.0...v0.5.1) (2026-12-22)
 
 
