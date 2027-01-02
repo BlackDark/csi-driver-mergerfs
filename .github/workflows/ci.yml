@@ -46,8 +46,12 @@ jobs:
     permissions:
       contents: read
     outputs:
-      code: ${{ steps.diff.outputs.code }}
-      lint: ${{ steps.diff.outputs.lint }}
+      test: ${{ steps.diff.outputs.code }}
+      fuse: ${{ steps.diff.outputs.code }}
+      e2e: ${{ steps.diff.outputs.e2e }}
+      workflows: ${{ steps.diff.outputs.lint }}
+      actionlint: ${{ steps.diff.outputs.workflows }}
+      renovate: ${{ steps.diff.outputs.renovate }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: github.event_name == 'pull_request'
@@ -55,28 +59,48 @@ jobs:
           persist-credentials: false
           fetch-depth: 2 # the PR merge commit and its base parent
       - id: diff
+        env:
+          E2E_INPUT: ${{ inputs.e2e }}
+          HEAD_REF: ${{ github.head_ref }}
         run: |
           code=true
           lint=true
+          workflows=true
+          renovate=true
           if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
             code=false
-            lint=false
+            workflows=false
+            renovate=false
             git diff --no-renames --name-only -z HEAD^1 HEAD > "$RUNNER_TEMP/changed-paths"
             while IFS= read -r -d '' path; do
               case "$path" in
                 docs/* | *.md | LICENSE) ;;
-                .github/workflows/ci.yml) code=true; lint=true ;;
-                mise.toml | .config/mise* | mise/* | .mise/* | mise.lock) code=true; lint=true ;;
-                .github/* | renovate.json | renovate.json5) lint=true ;;
+                .github/workflows/ci.yml) code=true ;;
+                mise.toml | .config/mise* | mise/* | .mise/* | mise.lock) code=true ;;
+                .github/* | renovate.json | renovate.json5) ;;
                 *) code=true ;;
               esac
+              case "$path" in # lint tools read only these
+                .github/workflows/ci.yml) workflows=true renovate=true ;; # pins lint.yml, which pins the validator
+                .github/workflows/* | .github/actions/* | .github/actionlint.yaml | .github/actionlint.yml | .github/zizmor.yml | .github/zizmor.yaml | zizmor.yml | zizmor.yaml) workflows=true ;;
+                renovate.json | renovate.json5 | renovate.jsonc | .renovaterc | .renovaterc.json | .renovaterc.json5 | .renovaterc.jsonc | .github/renovate.json | .github/renovate.json5 | .github/renovate.jsonc) renovate=true ;;
+              esac
             done < "$RUNNER_TEMP/changed-paths"
+            lint=false
+            if [ "$workflows" = true ] || [ "$renovate" = true ]; then lint=true; fi
           fi
-          { echo "code=$code"; echo "lint=$lint"; } | tee -a "$GITHUB_OUTPUT"
+          # e2e: release PRs, schedule, manual run (input e2e), release (workflow_call e2e: true).
+          e2e=false
+          if [ "$code" = true ]; then
+            case "$GITHUB_EVENT_NAME:$E2E_INPUT:$HEAD_REF" in
+              schedule:* | *:true:* | *:release-please--*) e2e=true ;;
+            esac
+          fi
+          { echo "code=$code"; echo "lint=$lint"; echo "e2e=$e2e"; echo "workflows=$workflows"; echo "renovate=$renovate"; } | tee -a "$GITHUB_OUTPUT"
 
   test:
     needs: changes
-    if: needs.changes.outputs.code == 'true'
+    if: needs.changes.outputs.test == 'true'
     runs-on: ubuntu-26.04
     timeout-minutes: 20
     permissions:
@@ -111,14 +135,18 @@ jobs:
 
   workflows:
     needs: changes
-    if: needs.changes.outputs.lint == 'true'
+    if: needs.changes.outputs.workflows == 'true'
     permissions:
       contents: read
-    uses: BlackDark/agent-presets/.github/workflows/lint.yml@dacb535a670fe996ce68f2b6f780e9f22e3ad1ca # v1.3.0
+    uses: BlackDark/agent-presets/.github/workflows/lint.yml@36d50b127f487b86ecc51694d66b6dc139c02a70 # v1.7.0
+    with:
+      actionlint: ${{ needs.changes.outputs.actionlint == 'true' }}
+      zizmor: ${{ needs.changes.outputs.actionlint == 'true' }}
+      renovate: ${{ needs.changes.outputs.renovate == 'true' }}
 
   fuse:
     needs: changes
-    if: ${{ needs.changes.outputs.code == 'true' }}
+    if: ${{ needs.changes.outputs.fuse == 'true' }}
     runs-on: ubuntu-26.04
     timeout-minutes: 15
     permissions:
@@ -152,12 +180,8 @@ jobs:
           key: ${{ steps.go-cache.outputs.cache-primary-key }}
 
   e2e:
-    # Release PRs, schedule, manual run (input e2e), release (workflow_call e2e: true).
     needs: changes
-    if: >-
-      ${{ needs.changes.outputs.code == 'true'
-      && (github.event_name == 'schedule' || inputs.e2e
-      || startsWith(github.head_ref, 'release-please--')) }}
+    if: needs.changes.outputs.e2e == 'true'
     runs-on: ubuntu-26.04
     timeout-minutes: 40
     permissions:
@@ -210,6 +234,12 @@ jobs:
     timeout-minutes: 2
     permissions: {}
     steps:
-      # A skipped job reports success; failed or cancelled ones must keep the gate red.
-      - if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
-        run: exit 1
+      # lint.yml compares this step: the same in every repo, change what `changes` outputs instead.
+      - env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          jq -e '(.changes.outputs // {}) as $want
+            | length > 0 and all(to_entries[]; .value.result == "success"
+                or (.value.result == "skipped" and $want[.key] == "false"))' <<< "$NEEDS" > /dev/null || {
+            echo "::error::draft PR, a job failed, or a job was skipped that changes did not deselect"
+            jq 'map_values(.result)' <<< "$NEEDS"; exit 1; }
