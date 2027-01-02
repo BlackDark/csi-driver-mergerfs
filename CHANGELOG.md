@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.5.2](https://github.com/BlackDark/csi-driver-mergerfs/compare/v0.5.1...v0.5.2) (2027-01-02)
+
+
+### Bug Fixes
+
+* **deps:** update go modules (non-major) ([#103](https://github.com/BlackDark/csi-driver-mergerfs/issues/103)) ([21fabc5](https://github.com/BlackDark/csi-driver-mergerfs/commit/21fabc5963a9e6a28af1425003dfc543b7902d44))
+* **deps:** update go modules (non-major) ([#107](https://github.com/BlackDark/csi-driver-mergerfs/issues/107)) ([3061771](https://github.com/BlackDark/csi-driver-mergerfs/commit/3061771ec4640214e70250f909d852b2c396650e))
+* **deps:** update go modules (non-major) ([#99](https://github.com/BlackDark/csi-driver-mergerfs/issues/99)) ([27848d0](https://github.com/BlackDark/csi-driver-mergerfs/commit/27848d02fce2adc5375003af389d022551bf45d2))
+* **deps:** update k8s.io/utils digest to df350c7 ([#104](https://github.com/BlackDark/csi-driver-mergerfs/issues/104)) ([342f976](https://github.com/BlackDark/csi-driver-mergerfs/commit/342f97659c0e788118ee97490c606986750365a1))
+* **deps:** update module github.com/onsi/ginkgo/v2 to v2.40.4 ([#101](https://github.com/BlackDark/csi-driver-mergerfs/issues/101)) ([069d8dc](https://github.com/BlackDark/csi-driver-mergerfs/commit/069d8dc2abe7723572ff08027fc9c1374dc27162))
+
+
+### Documentation
+
+* correct CI skip rule and a values.yaml pointer ([#94](https://github.com/BlackDark/csi-driver-mergerfs/issues/94)) ([ff23102](https://github.com/BlackDark/csi-driver-mergerfs/commit/ff231024018ec03f27294d103451d1463e83c7f2))
+
 ## [0.5.1](https://github.com/BlackDark/csi-driver-mergerfs/compare/v0.5.0...v0.5.1) (2026-12-22)
 
 
